@@ -1,0 +1,98 @@
+name: Nightly contract tests
+
+# Runs the contract test suite that PR CI runs, with the harness's long-running
+# tests enabled. Those tests are too slow for every pull request.
+
+on:
+  schedule:
+    - cron: "0 4 * * *" # every day at 04:00 UTC
+  workflow_dispatch:
+
+jobs:
+  contract-tests:
+    name: contract tests (${{ matrix.resolver }}, harness ${{ matrix.harness }})
+    runs-on: ubuntu-latest
+
+    # PR CI runs one contract test suite, harness v2 without persistence
+    # stores, on every resolver in its build matrix. The long-running tests
+    # exercise the SDK's runtime behavior rather than the compiler, so the
+    # nightly runs that suite once, on the newest resolver CI tests.
+    #
+    # Every SDK's nightly contract test jobs use the same 180-minute limit. It
+    # leaves headroom for a regression that makes scenarios burn their full
+    # timeouts instead of returning early, while staying well under the 6-hour
+    # default.
+    timeout-minutes: 180
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - resolver: lts-20.26
+            ghc-version: 9.2.8
+            harness: v2
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-cache
+        with:
+          resolver: ${{ matrix.resolver }}
+          ghc-version: ${{ matrix.ghc-version }}
+
+      - uses: haskell-actions/setup@0f8e8c99d88aeb3fbfd523f1ef2c6f762d10d64d # v2
+        with:
+          ghc-version: ${{ matrix.ghc-version }}
+          enable-stack: true
+
+      - uses: ./.github/actions/use-default-linker
+
+      - name: Configure stack to use the installed GHC
+        run: stack config set system-ghc --global true
+
+      - name: Build contract tests
+        run: STACKOPTS='--no-terminal --resolver=${{ matrix.resolver }}' make build-contract-tests
+
+      - name: Start contract test service
+        run: STACKOPTS='--no-terminal --resolver=${{ matrix.resolver }}' make start-contract-test-service-bg
+
+      - name: Create JUnit output directory
+        run: mkdir -p junit
+
+      - name: Run contract tests ${{ matrix.harness }} (with long-running tests)
+        uses: launchdarkly/gh-actions/actions/contract-tests@contract-tests/v1
+        with:
+          test_service_port: 8000
+          token: ${{ secrets.GITHUB_TOKEN }}
+          version: ${{ matrix.harness }}
+          debug_logging: "true"
+          extra_params: "-enable-long-running-tests -skip-from contract-tests/testharness-suppressions.txt -junit junit/contract-tests-${{ matrix.resolver }}-${{ matrix.harness }}.xml"
+
+      - name: Upload contract test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: contract-test-results-${{ matrix.resolver }}-${{ matrix.harness }}
+          path: junit/
+          if-no-files-found: warn
+
+      # make start-contract-test-service-bg writes the service's output here.
+      - name: Upload contract test service log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: contract-test-service-log-${{ matrix.resolver }}-${{ matrix.harness }}
+          path: /tmp/contract-test-service.log
+          if-no-files-found: warn
+
+  notify-failure:
+    needs: [contract-tests]
+    # Any result other than a clean pass, so a timeout or cancellation also
+    # notifies. failure() alone misses those.
+    if: ${{ always() && needs.contract-tests.result != 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: launchdarkly/gh-actions/actions/notify-workflow-failure@notify-workflow-failure/v0
+        with:
+          token: ${{ secrets.SLACK_APP_TOKEN }}
+          channel: "#sdks-haskell"
