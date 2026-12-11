@@ -264,13 +264,16 @@ variationIndexForContext vor context key salt
             bucketBy = fromMaybe "key" $ if isRolloutExperiment then Nothing else getField @"bucketBy" rollout
             variations = getField @"variations" rollout
             bucket = bucketContext context (getField @"contextKind" rollout) key bucketBy salt (getField @"seed" rollout)
+            -- The bucket is Nothing if the context does not have the rollout's context kind.
+            -- In that case, the bucket value is 0 and the context is not in the experiment.
             isExperiment = isRolloutExperiment && (isJust bucket)
+            bucketValue = fromMaybe 0 bucket
             c acc i =
                 acc >>= \acc ->
                     let t = acc + ((getField @"weight" i) / 100000.0)
-                     in case bucket of
-                            Just v | v >= t -> Right t
-                            _ -> Left (Just $ getField @"variation" i, (not $ getField @"untracked" i) && isExperiment)
+                     in if bucketValue >= t
+                            then Right t
+                            else Left (Just $ getField @"variation" i, (not $ getField @"untracked" i) && isExperiment)
          in
             if null variations
                 then (Nothing, False)
@@ -385,10 +388,9 @@ segmentRuleMatchesContext store rule context key salt seenSegments =
             _ ->
                 Right $
                     ( flip (maybe True) (getField @"weight" rule) $ \weight ->
+                        -- The bucket is Nothing if the context does not have the rule's context kind. Use a bucket of 0.
                         let bucket = bucketContext context (getField @"rolloutContextKind" rule) key (fromMaybe "key" $ getField @"bucketBy" rule) salt Nothing
-                         in case bucket of
-                                Just v | v >= (weight / 100000.0) -> False
-                                _ -> True
+                         in fromMaybe 0 bucket < (weight / 100000.0)
                     )
   where
     checkClause :: (Monad m, LaunchDarklyStoreRead store m) => store -> Either Text Bool -> Clause -> m (Either Text Bool)
