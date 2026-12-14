@@ -17,7 +17,7 @@ import Data.Generics.Product (field, getField)
 import Data.HashSet (HashSet)
 import qualified Data.HashSet as HS
 import Data.List (genericIndex)
-import Data.Maybe (fromJust, fromMaybe, isJust, mapMaybe)
+import Data.Maybe (fromJust, fromMaybe, isJust)
 import Data.Scientific (Scientific, floatingOrInteger)
 import Data.Text (Text)
 import qualified Data.Text as T
