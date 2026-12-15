@@ -129,12 +129,12 @@ This release introduces the ability to enable compression of event payloads. Whe
 ## [4.0.0] - 2023-02-21
 The latest version of this SDK supports LaunchDarkly's new custom contexts feature. Contexts are an evolution of a previously-existing concept, "users." Contexts let you create targeting rules for feature flags based on a variety of different information, including attributes pertaining to users, organizations, devices, and more. You can even combine contexts to create "multi-contexts."
 
-For detailed information about this version, please refer to the list below. For information on how to upgrade from the previous version, please read the [migration guide](https://docs.launchdarkly.com/sdk/server-side/haskell/migration-3-to-4).
+For detailed information about this version, please refer to the list below. For information on how to upgrade from the previous version, please read the [migration guide](https://launchdarkly.com/docs/sdk/server-side/haskell/migration-3-to-4?utm_source=github&utm_medium=sdk_changelog&utm_campaign=devrel&utm_term=haskell_server_sdk&utm_content=haskell_server_sdk_changelog).
 
 ### Added:
 - The type `Context` from the `LaunchDarkly.Server.Context` module defines the new context model.
 - All SDK methods that took a hash representing the user now accept an `LDContext`.
-- Added support for [Secure Mode](https://docs.launchdarkly.com/sdk/features/secure-mode#haskell).
+- Added support for [Secure Mode](https://launchdarkly.com/docs/sdk/features/secure-mode?utm_source=github&utm_medium=sdk_changelog&utm_campaign=devrel&utm_term=haskell_server_sdk&utm_content=haskell_server_sdk_changelog#haskell).
 
 ### Changed _(breaking changes from 3.x)_:
 - The `secondary` attribute which existed in the user hash is no longer a supported feature. If you set an attribute with that name in `Context`, it will simply be a custom attribute like any other.
@@ -153,7 +153,7 @@ For detailed information about this version, please refer to the list below. For
 - The `alias` method no longer exists because alias events are not needed in the new context model.
 - The `configSetInlineUsersInEvents` configuration option no longer exists because it is not relevant in the new context model.
 - Removed all types and options that were deprecated as of the most recent 3.x release.
-- The old Redis store integration has been removed from this repository and published to its own separate package. You can learn more by reviewing the [Haskell redis docs](https://docs.launchdarkly.com/sdk/features/storing-data/redis#haskell) or reviewing the published package on [Hackage](https://hackage.haskell.org/package/launchdarkly-server-sdk-redis-hedis).
+- The old Redis store integration has been removed from this repository and published to its own separate package. You can learn more by reviewing the [Haskell redis docs](https://launchdarkly.com/docs/sdk/features/storing-data/redis?utm_source=github&utm_medium=sdk_changelog&utm_campaign=devrel&utm_term=haskell_server_sdk&utm_content=haskell_server_sdk_changelog#haskell) or reviewing the published package on [Hackage](https://hackage.haskell.org/package/launchdarkly-server-sdk-redis-hedis).
 
 ### Deprecated:
 
@@ -280,7 +280,7 @@ as the older the ability to decode from the older clientSide format.
 ### Added:
 - Added support for utilizing external features stores. See `LaunchDarkly.Server.Store` for details on implementing a store. You can configure usage of a specific store with `configSetStoreBackend`.
 - Added support for Redis as an external feature store. See the `launchdarkly-server-sdk-redis` package for details.
-- Added support for LaunchDarkly daemon mode configurable with `configSetUseLdd`. To learn more, read [Using daemon mode](https://docs.launchdarkly.com/home/relay-proxy/using#using-daemon-mode).
+- Added support for LaunchDarkly daemon mode configurable with `configSetUseLdd`. To learn more, read [Using daemon mode](https://launchdarkly.com/docs/sdk/relay-proxy/sdk-config?utm_source=github&utm_medium=sdk_changelog&utm_campaign=devrel&utm_term=haskell_server_sdk&utm_content=haskell_server_sdk_changelog#using-daemon-mode).
 ### Fixed:
 - Incorrect ToJSON instances for flag rules and operators.
 - Updated bucketing logic to fallback to last variation instead of producing an error.
