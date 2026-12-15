@@ -2,6 +2,13 @@
 
 All notable changes to the LaunchDarkly Haskell Server-side SDK will be documented in this file. This project adheres to [Semantic Versioning](http://semver.org).
 
+## [4.6.4](https://github.com/launchdarkly/haskell-server-sdk/compare/4.6.3...4.6.4) (2026-12-15)
+
+
+### Bug Fixes
+
+* Serve the first non-zero-weight variation when a context lacks the rollout's context kind ([#152](https://github.com/launchdarkly/haskell-server-sdk/issues/152)) ([5701d7e](https://github.com/launchdarkly/haskell-server-sdk/commit/5701d7e2cc4b6d4cbc2d8e63dcdfa23e92e849f9))
+
 ## [4.6.3](https://github.com/launchdarkly/haskell-server-sdk/compare/4.6.2...4.6.3) (2026-11-20)
 
 
