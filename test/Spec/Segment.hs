@@ -243,6 +243,42 @@ testMatchingRuleWithZeroRollout = TestCase $ do
 
     context = makeContext "foo" "user" & withAttribute "email" "test@example.com"
 
+testMatchingRuleWithZeroRolloutAndMissingRolloutContextKind :: Test
+testMatchingRuleWithZeroRolloutAndMissingRolloutContextKind = TestCase $ do
+    store <- makeEmptyStore
+    segmentContainsContext store segment context HS.empty >>= assertEqual "" (Right False)
+  where
+    segment =
+        Segment
+            { key = "test"
+            , included = HS.empty
+            , includedContexts = mempty
+            , excluded = HS.empty
+            , excludedContexts = mempty
+            , salt = "abcdef"
+            , rules =
+                [ SegmentRule
+                    { id = "rule"
+                    , clauses =
+                        [ Clause
+                            { attribute = makeLiteral "email"
+                            , contextKind = "user"
+                            , negate = False
+                            , op = OpIn
+                            , values = [String "test@example.com"]
+                            }
+                        ]
+                    , weight = Just 0
+                    , bucketBy = Nothing
+                    , rolloutContextKind = Just "org"
+                    }
+                ]
+            , version = 1
+            , deleted = False
+            }
+
+    context = makeContext "foo" "user" & withAttribute "email" "test@example.com"
+
 testMatchingRuleWithMultipleClauses :: Test
 testMatchingRuleWithMultipleClauses = TestCase $ do
     store <- makeEmptyStore
@@ -443,6 +479,7 @@ allTests =
         , testNeitherIncludedNorExcluded
         , testMatchingRuleWithFullRollout
         , testMatchingRuleWithZeroRollout
+        , testMatchingRuleWithZeroRolloutAndMissingRolloutContextKind
         , testMatchingRuleWithMultipleClauses
         , testNonMatchingRuleWithMultipleClauses
         , testCanDetectRecursiveSegments

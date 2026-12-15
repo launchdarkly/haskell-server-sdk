@@ -4,7 +4,7 @@ import Data.Aeson.Types (Value (..))
 import Data.Function ((&))
 import Test.HUnit
 
-import LaunchDarkly.Server.Context (makeContext, withAttribute)
+import LaunchDarkly.Server.Context (makeContext, makeMultiContext, withAttribute)
 import LaunchDarkly.Server.Evaluate
 import LaunchDarkly.Server.Features
 
@@ -76,6 +76,32 @@ testVariationIndexForUser = TestCase $ do
                         }
             }
 
+testVariationIndexSkipsZeroWeightsForMissingContextKind :: Test
+testVariationIndexSkipsZeroWeightsForMissingContextKind =
+    TestList
+        [ TestCase $ assertEqual "single-kind rollout" (Just 1, False) $ variationIndexForContext (rollout RolloutKindRollout Nothing) single "hashKey" "saltyA"
+        , TestCase $ assertEqual "multi-kind rollout" (Just 1, False) $ variationIndexForContext (rollout RolloutKindRollout Nothing) multi "hashKey" "saltyA"
+        , TestCase $ assertEqual "single-kind experiment" (Just 1, False) $ variationIndexForContext (rollout RolloutKindExperiment (Just 61)) single "hashKey" "saltyA"
+        , TestCase $ assertEqual "multi-kind experiment" (Just 1, False) $ variationIndexForContext (rollout RolloutKindExperiment (Just 61)) multi "hashKey" "saltyA"
+        ]
+  where
+    single = makeContext "userKeyA" "user"
+    multi = makeMultiContext [makeContext "userKeyA" "user", makeContext "otherKey" "other"]
+    weighted v w = WeightedVariation {variation = v, weight = w, untracked = False}
+    rollout k s =
+        VariationOrRollout
+            { variation = Nothing
+            , rollout =
+                Just
+                    Rollout
+                        { bucketBy = Nothing
+                        , seed = s
+                        , kind = k
+                        , contextKind = Just "org"
+                        , variations = [weighted 0 0, weighted 2 0, weighted 1 100000]
+                        }
+            }
+
 allTests :: Test
 allTests =
     TestList
@@ -86,4 +112,5 @@ allTests =
         , testBucketUserByFloatAttrNotAllowed
         , testBucketUserByFloatAttrThatIsReallyAnIntIsAllowed
         , testVariationIndexForUser
+        , testVariationIndexSkipsZeroWeightsForMissingContextKind
         ]
